@@ -1,0 +1,52 @@
+{
+    "version": "0.2.0",
+    
+    "configurations": [
+        {
+            
+                "name": "Run Single File",
+                "type": "cppdbg",
+                "request": "launch",
+                "program": "${fileDirname}/${fileBasenameNoExtension}.exe",
+                "args": [],
+                "cwd": "${fileDirname}",  // Giữ nguyên thư mục chứa file đơn
+                "console": "externalTerminal",
+                "stopAtEntry": false
+            
+        },
+        {
+            "name": "Run Project (Choose Folder & Input File)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/${input:projectFolder}/main.exe",
+            "args": [
+                "<",
+                "${workspaceFolder}/${input:projectInput}"
+            ],
+            "cwd": "${workspaceFolder}/${input:projectFolder}",
+            "console": "externalTerminal",
+            "stopAtEntry": false,
+            "preLaunchTask": "Build Project"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "singleFileInput",
+            "type": "promptString",
+            "description": "Nhập đường dẫn file input (VD: initial/tnc_tc_01_input)",
+            "default": "initial/tnc_tc_01_input"
+        },
+        {
+            "id": "projectFolder",
+            "type": "promptString",
+            "description": "Nhập thư mục chứa project (VD: initial)",
+            "default": "initial"
+        },
+        {
+            "id": "projectInput",
+            "type": "promptString",
+            "description": "Nhập đường dẫn file input cho project (VD: initial/tnc_tc_01_input)",
+            "default": "initial/tnc_tc_01_input"
+        }
+    ]
+}

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư viện của Lãng khách</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600&family=Noto+Serif+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.260.0/umd/lucide.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#Fdfbf7', /* Giấy xuyến chỉ */
+                        ink: '#1a1c20', /* Mực tàu */
+                        inkLight: '#4a4f59',
+                        seal: '#B82925', /* Đỏ ấn triện */
+                        bamboo: '#E6DCC3', /* Thẻ tre */
+                        jade: '#2D6A4F', /* Xanh ngọc */
+                    },
+                    fontFamily: {
+                        classic: ['"Noto Serif JP"', 'serif'],
+                        modern: ['Inter', 'sans-serif'],
+                        code: ['"Fira Code"', 'monospace'],
+                    },
+                    boxShadow: {
+                        'classic': '4px 4px 0px 0px rgba(26, 28, 32, 0.1)',
+                        'classic-hover': '2px 2px 0px 0px rgba(26, 28, 32, 0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #Fdfbf7;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            color: #1a1c20;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E6DCC3; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c5bba1; }
+
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        .seal-stamp {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #B82925;
+            color: #B82925;
+            border-radius: 4px;
+            font-family: 'Noto Serif JP', serif;
+            font-weight: bold;
+        }
+
+        .glass-panel {
+            background: rgba(253, 251, 247, 0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Hide scrollbar for category menu but allow scroll */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="font-modern min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Navbar / Header -->
+    <header class="border-b-2 border-bamboo sticky top-0 z-40 glass-panel">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="app.renderHome()">
+                <div class="seal-stamp w-10 h-10 text-xl leading-none pt-1">客</div>
+                <h1 class="font-classic text-2xl font-bold tracking-wider text-ink">Thư viện của Lãng khách</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="app.exportData()" class="flex items-center gap-2 px-4 py-2 text-sm font-medium border border-bamboo rounded hover:bg-bamboo/30 transition-colors text-inkLight">
+                    <i data-lucide="download" class="w-4 h-4"></i> Sao lưu
+                </button>
+                <label class="flex items-center gap-2 px-4 py-2 text-sm font-medium border border-bamboo rounded hover:bg-bamboo/30 transition-colors text-inkLight cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Phục hồi
+                    <input type="file" id="importFile" class="hidden" accept=".json" onchange="app.importData(event)">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Sidebar -->
+        <aside class="lg:col-span-3 space-y-8">
+            <!-- Dashboard Stats -->
+            <div class="bg-white border border-bamboo p-6 rounded-lg shadow-classic relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-16 h-16 bg-bamboo/20 rounded-bl-full"></div>
+                <h2 class="font-classic text-lg font-bold mb-4 border-b border-bamboo pb-2">Tổng quan</h2>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                        <div class="text-2xl font-classic text-seal" id="stat-docs">0</div>
+                        <div class="text-xs text-inkLight uppercase tracking-widest">Tài liệu</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-classic text-jade" id="stat-snips">0</div>
+                        <div class="text-xs text-inkLight uppercase tracking-widest">Đoạn code</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-2">
+                <button onclick="app.setFilter('all')" class="w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg hover:bg-bamboo/30 transition-colors font-medium border border-transparent hover:border-bamboo nav-btn" data-filter="all">
+                    <i data-lucide="library" class="w-5 h-5 text-inkLight"></i> Tất cả bí kíp
+                </button>
+                <button onclick="app.setFilter('document')" class="w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg hover:bg-bamboo/30 transition-colors font-medium border border-transparent hover:border-bamboo nav-btn" data-filter="document">
+                    <i data-lucide="book-open" class="w-5 h-5 text-inkLight"></i> Học thuật / Lý thuyết
+                </button>
+                <button onclick="app.setFilter('snippet')" class="w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg hover:bg-bamboo/30 transition-colors font-medium border border-transparent hover:border-bamboo nav-btn" data-filter="snippet">
+                    <i data-lucide="code-2" class="w-5 h-5 text-inkLight"></i> Mảnh Code thực chiến
+                </button>
+                <button onclick="app.setFilter('link')" class="w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg hover:bg-bamboo/30 transition-colors font-medium border border-transparent hover:border-bamboo nav-btn" data-filter="link">
+                    <i data-lucide="link" class="w-5 h-5 text-inkLight"></i> Liên kết ngoại
+                </button>
+                <div class="my-4 border-t border-bamboo"></div>
+                <button onclick="app.setFilter('favorites')" class="w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg hover:bg-bamboo/30 transition-colors font-medium border border-transparent hover:border-bamboo nav-btn text-seal" data-filter="favorites">
+                    <i data-lucide="heart" class="w-5 h-5"></i> Được yêu thích
+                </button>
+            </nav>
+
+            <!-- Tags -->
+            <div>
+                <h3 class="font-classic text-sm font-bold mb-3 text-inkLight">Nhãn dán (Tags)</h3>
+                <div class="flex flex-wrap gap-2" id="tags-container">
+                    <!-- Tags rendered here -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <section class="lg:col-span-9 space-y-6">
+            <!-- Search & Actions -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-between items-center">
+                <div class="relative w-full sm:w-96">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-inkLight"></i>
+                    <input type="text" id="searchInput" oninput="app.handleSearch()" placeholder="Tìm kiếm trong tàng kinh các..." class="w-full pl-10 pr-4 py-3 bg-white border border-bamboo rounded-lg focus:outline-none focus:border-seal focus:ring-1 focus:ring-seal transition-all shadow-sm">
+                </div>
+                <button onclick="app.openAddModal()" class="flex items-center gap-2 px-5 py-3 bg-ink text-paper font-medium rounded-lg hover:bg-inkLight transition-colors shadow-classic hover:shadow-classic-hover hover:-translate-y-0.5 transform">
+                    <i data-lucide="plus" class="w-5 h-5"></i> Soạn tài liệu mới
+                </button>
+            </div>
+
+            <!-- Current Filter Label -->
+            <div id="current-filter-label" class="font-classic text-xl font-bold border-l-4 border-seal pl-3 py-1">
+                Tất cả bí kíp
+            </div>
+
+            <!-- Content Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="content-grid">
+                <!-- Cards rendered here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Scratchpad Button -->
+    <button onclick="app.toggleScratchpad()" class="fixed bottom-8 right-8 w-14 h-14 bg-seal text-paper rounded-full shadow-lg flex items-center justify-center hover:bg-red-800 transition-colors z-40 group">
+        <i data-lucide="pen-tool" class="w-6 h-6"></i>
+        <span class="absolute right-full mr-4 bg-ink text-paper text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">Sổ tay nháp</span>
+    </button>
+
+    <!-- Scratchpad Panel -->
+    <div id="scratchpad-panel" class="fixed top-0 right-0 w-full sm:w-96 h-full bg-[#f4f1ea] border-l-2 border-bamboo shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50 flex flex-col">
+        <div class="p-4 border-b border-bamboo flex justify-between items-center bg-white">
+            <h3 class="font-classic font-bold flex items-center gap-2"><i data-lucide="scroll" class="w-5 h-5 text-seal"></i> Sổ tay ghi chép</h3>
+            <button onclick="app.toggleScratchpad()" class="text-inkLight hover:text-ink"><i data-lucide="x" class="w-6 h-6"></i></button>
+        </div>
+        <textarea id="scratchpad-content" oninput="app.saveScratchpad()" class="flex-grow w-full p-6 bg-transparent border-none resize-none focus:outline-none font-modern leading-relaxed text-ink placeholder-inkLight/50 bg-[url('data:image/svg+xml,%3Csvg width=\'100%25\' height=\'28\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M0 27h1000\' stroke=\'%23E6DCC3\' stroke-width=\'1\' fill=\'none\'/%3E%3C/svg%3E')] leading-[28px] bg-local" style="background-attachment: local;" placeholder="Ghi chú nhanh ý tưởng của bạn tại đây..."></textarea>
+    </div>
+
+    <!-- Focus Mode Overlay (Viewer) -->
+    <div id="viewer-modal" class="fixed inset-0 bg-paper/95 backdrop-blur-sm z-50 hidden flex-col overflow-hidden">
+        <div class="h-16 border-b border-bamboo flex justify-between items-center px-6 bg-white shrink-0">
+            <div id="viewer-title" class="font-classic text-xl font-bold">Tiêu đề</div>
+            <div class="flex items-center gap-4">
+                <button id="viewer-copy-btn" class="text-inkLight hover:text-ink hidden items-center gap-1 text-sm border px-3 py-1 rounded">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy Code
+                </button>
+                <button onclick="app.closeViewer()" class="text-inkLight hover:text-ink flex items-center gap-2">
+                    Đóng <i data-lucide="x-circle" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-grow overflow-y-auto p-6 md:p-12">
+            <div class="max-w-4xl mx-auto bg-white p-8 md:p-12 rounded-xl shadow-classic border border-bamboo" id="viewer-content">
+                <!-- Content injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Initialization and Logic -->
+    <script>
+        lucide.createIcons();
+
+        // MOCK DATA (Initial load if empty)
+        const defaultData = [
+            {
+                id: "hoare-101",
+                title: "Cẩm nang Chứng minh Hoare",
+                description: "Tổng hợp các luật: Luật Gán (làm ngược), Luật Hệ quả, Luật Vòng lặp. Phân tích chi tiết ví dụ LCA.",
+                type: "document",
+                tags: ["Toán rời rạc", "Hoare Logic", "Thuật toán"],
+                date: new Date().toISOString(),
+                isFavorite: true,
+                content: `
+                    <h2 class="text-3xl font-classic font-bold mb-6 text-seal border-b-2 border-bamboo pb-2">Nhập môn Chứng minh Chương trình</h2>
+                    <p class="mb-4">Dưới đây là tóm tắt nhanh các quy tắc cốt lõi trong Hoare Logic để tra cứu nhanh.</p>
+                    
+                    <h3 class="text-xl font-bold mt-8 mb-4 border-l-4 border-seal pl-3">1. Luật Gán (Luật Làm Ngược)</h3>
+                    <p class="mb-4">Để tìm Tiền điều kiện, lấy Hậu điều kiện và thay thế biến bằng biểu thức gán.</p>
+                    <div class="bg-slate-800 text-white p-4 rounded-lg font-code text-sm mb-6 shadow-classic">
+                        <span class="text-green-400">{ Q[E/x] }</span> // Tiền điều kiện được tính ngược<br>
+                        x = E;<br>
+                        <span class="text-green-400">{ Q }</span> // Hậu điều kiện mong muốn
+                    </div>
+
+                    <h3 class="text-xl font-bold mt-8 mb-4 border-l-4 border-seal pl-3">2. Phân tích Khối (Block Analysis)</h3>
+                    <p class="mb-4">Mẫu chứng minh kẹp giữa các dòng code.</p>
+                    <div class="bg-[#f8fafc] border border-bamboo p-4 rounded-lg font-code text-sm mb-6">
+                        <div class="text-emerald-700 bg-emerald-50 px-3 py-2 border-b border-emerald-100 font-bold">{ I &and; (list_a[i] == list_b[i]) }</div>
+                        <div class="py-3 px-3">
+                            <div class="text-amber-700 bg-amber-50 p-2 border-l-4 border-amber-500 mb-2">// Luật Hệ Quả (Implied)</div>
+                            <span class="text-green-600">{ P2: Mọi k &le; i, list_a[k] == list_b[k] }</span><br><br>
+                            lowest = list_a[i];<br><br>
+                            <span class="text-green-600">{ P1: lowest == list_a[i] &and; (Mọi k &le; i, list_a[k] == list_b[k]) }</span><br><br>
+                            i++;
+                        </div>
+                        <div class="text-emerald-700 bg-emerald-50 px-3 py-2 border-t border-emerald-100 font-bold">{ I: lowest == list_a[i-1] &and; (Mọi k < i, list_a[k] == list_b[k]) }</div>
+                    </div>
+                `
+            },
+            {
+                id: "snippet-lca",
+                title: "Code C++ tìm LCA tối ưu",
+                description: "Đoạn code sạch để tìm Tổ tiên chung gần nhất của 2 node trong cây, dùng làm ví dụ chứng minh.",
+                type: "snippet",
+                tags: ["C++", "Cấu trúc dữ liệu"],
+                date: new Date().toISOString(),
+                isFavorite: false,
+                content: `int findLCA(vector<int>& list_a, vector<int>& list_b) {
+    if (list_a.empty() || list_b.empty() || list_a[0] != list_b[0]) {
+        return -1; // Không có tổ tiên chung
+    }
+
+    int i = 1;
+    int lowest = list_a[0];
+    int size_a = list_a.size();
+    int size_b = list_b.size();
+
+    // Vòng lặp dừng khi rẽ nhánh hoặc hết mảng
+    while (i < size_a && i < size_b && list_a[i] == list_b[i]) {
+        lowest = list_a[i];
+        i++;
+    }
+
+    return lowest;
+}`
+            }
+        ];
+
+        const AppLogic = () => {
+            let data = [];
+            let currentFilter = 'all';
+            let currentSearch = '';
+            let currentTag = null;
+
+            // Type configuration
+            const typeConfig = {
+                'document': { icon: 'book-open', color: 'text-ink', bg: 'bg-bamboo/20', label: 'Học thuật' },
+                'snippet': { icon: 'code-2', color: 'text-jade', bg: 'bg-jade/10', label: 'Đoạn Code' },
+                'link': { icon: 'link', color: 'text-blue-600', bg: 'bg-blue-50', label: 'Liên kết' }
+            };
+
+            const init = () => {
+                const stored = localStorage.getItem('langKhachLibrary');
+                if (stored) {
+                    data = JSON.parse(stored);
+                } else {
+                    data = defaultData;
+                    saveData();
+                }
+                
+                // Load scratchpad
+                const pad = localStorage.getItem('langKhachScratchpad');
+                if (pad) document.getElementById('scratchpad-content').value = pad;
+
+                render();
+            };
+
+            const saveData = () => {
+                localStorage.setItem('langKhachLibrary', JSON.stringify(data));
+                updateStats();
+            };
+
+            const saveScratchpad = () => {
+                const val = document.getElementById('scratchpad-content').value;
+                localStorage.setItem('langKhachScratchpad', val);
+            };
+
+            const toggleScratchpad = () => {
+                const panel = document.getElementById('scratchpad-panel');
+                panel.classList.toggle('translate-x-full');
+            };
+
+            const updateStats = () => {
+                document.getElementById('stat-docs').innerText = data.filter(d => d.type === 'document').length;
+                document.getElementById('stat-snips').innerText = data.filter(d => d.type === 'snippet').length;
+                
+                // Update tags
+                const allTags = [...new Set(data.flatMap(d => d.tags))];
+                const tagContainer = document.getElementById('tags-container');
+                tagContainer.innerHTML = allTags.map(tag => 
+                    `<button onclick="app.setTagFilter('${tag}')" class="px-3 py-1 text-xs border border-bamboo rounded-full hover:bg-seal hover:text-white hover:border-seal transition-colors ${currentTag === tag ? 'bg-seal text-white border-seal' : 'bg-white text-inkLight'}">#${tag}</button>`
+                ).join('');
+            };
+
+            const setFilter = (filter) => {
+                currentFilter = filter;
+                currentTag = null; // reset tag when clicking main categories
+                
+                // Update active nav button
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('bg-bamboo/30', 'border-bamboo');
+                    if(btn.dataset.filter === filter) btn.classList.add('bg-bamboo/30', 'border-bamboo');
+                });
+
+                const labels = {
+                    'all': 'Tất cả bí kíp',
+                    'document': 'Học thuật / Lý thuyết',
+                    'snippet': 'Mảnh Code thực chiến',
+                    'link': 'Liên kết ngoại',
+                    'favorites': 'Được yêu thích'
+                };
+                document.getElementById('current-filter-label').innerText = labels[filter] || 'Kết quả';
+                
+                renderCards();
+            };
+
+            const setTagFilter = (tag) => {
+                if(currentTag === tag) {
+                    currentTag = null; // toggle off
+                } else {
+                    currentTag = tag;
+                }
+                document.getElementById('current-filter-label').innerText = currentTag ? `Chủ đề: #${currentTag}` : 'Tất cả bí kíp';
+                renderCards();
+                updateStats(); // re-render tag active state
+            };
+
+            const handleSearch = () => {
+                currentSearch = document.getElementById('searchInput').value.toLowerCase();
+                renderCards();
+            };
+
+            const toggleFavorite = (e, id) => {
+                e.stopPropagation(); // prevent opening card
+                const item = data.find(d => d.id === id);
+                if(item) {
+                    item.isFavorite = !item.isFavorite;
+                    saveData();
+                    renderCards();
+                }
+            };
+
+            const deleteItem = (e, id) => {
+                e.stopPropagation();
+                if(confirm("Bạn có chắc muốn xé bỏ trang tài liệu này?")) {
+                    data = data.filter(d => d.id !== id);
+                    saveData();
+                    renderCards();
+                }
+            };
+
+            const renderCards = () => {
+                let filtered = data;
+
+                if (currentFilter === 'favorites') {
+                    filtered = filtered.filter(d => d.isFavorite);
+                } else if (currentFilter !== 'all') {
+                    filtered = filtered.filter(d => d.type === currentFilter);
+                }
+
+                if (currentTag) {
+                    filtered = filtered.filter(d => d.tags.includes(currentTag));
+                }
+
+                if (currentSearch) {
+                    filtered = filtered.filter(d => 
+                        d.title.toLowerCase().includes(currentSearch) || 
+                        d.description.toLowerCase().includes(currentSearch) ||
+                        d.tags.some(t => t.toLowerCase().includes(currentSearch))
+                    );
+                }
+
+                const grid = document.getElementById('content-grid');
+                
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full py-12 text-center text-inkLight border-2 border-dashed border-bamboo rounded-xl">
+                            <i data-lucide="ghost" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+                            <p class="font-classic text-lg">Tàng thư các trống rỗng.</p>
+                            <p class="text-sm">Không tìm thấy bí kíp nào phù hợp.</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(item => {
+                    const typeInfo = typeConfig[item.type];
+                    const dateStr = new Date(item.date).toLocaleDateString('vi-VN');
+                    
+                    return `
+                    <div class="group bg-white border border-bamboo p-5 rounded-xl shadow-sm hover:shadow-classic hover:-translate-y-1 transition-all cursor-pointer relative overflow-hidden" onclick="app.openViewer('${item.id}')">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-bamboo/10 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+                        
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="p-2 rounded-lg ${typeInfo.bg} ${typeInfo.color}">
+                                    <i data-lucide="${typeInfo.icon}" class="w-4 h-4"></i>
+                                </span>
+                                <span class="text-xs font-bold text-inkLight uppercase tracking-wider">${typeInfo.label}</span>
+                            </div>
+                            <button onclick="app.toggleFavorite(event, '${item.id}')" class="text-inkLight hover:text-seal transition-colors z-10">
+                                <i data-lucide="heart" class="w-5 h-5 ${item.isFavorite ? 'fill-seal text-seal' : ''}"></i>
+                            </button>
+                        </div>
+
+                        <h3 class="font-classic text-xl font-bold text-ink mb-2 group-hover:text-seal transition-colors line-clamp-2">${item.title}</h3>
+                        <p class="text-sm text-inkLight mb-4 line-clamp-2">${item.description}</p>
+                        
+                        <div class="flex justify-between items-end mt-auto pt-4 border-t border-bamboo/50">
+                            <div class="flex gap-1 flex-wrap">
+                                ${item.tags.slice(0,2).map(t => `<span class="text-xs text-seal bg-red-50 px-2 py-0.5 rounded border border-red-100">#${t}</span>`).join('')}
+                                ${item.tags.length > 2 ? `<span class="text-xs text-inkLight px-1">...</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-3 z-10">
+                                <span class="text-xs text-inkLight">${dateStr}</span>
+                                <button onclick="app.deleteItem(event, '${item.id}')" class="text-inkLight hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+                
+                lucide.createIcons();
+            };
+
+            const openViewer = (id) => {
+                const item = data.find(d => d.id === id);
+                if(!item) return;
+
+                const modal = document.getElementById('viewer-modal');
+                const title = document.getElementById('viewer-title');
+                const content = document.getElementById('viewer-content');
+                const copyBtn = document.getElementById('viewer-copy-btn');
+
+                title.innerText = item.title;
+
+                if (item.type === 'document') {
+                    content.innerHTML = item.content;
+                    copyBtn.classList.add('hidden');
+                    copyBtn.classList.remove('flex');
+                } else if (item.type === 'snippet') {
+                    content.innerHTML = `<pre class="bg-slate-900 text-slate-50 p-6 rounded-lg font-code text-sm overflow-x-auto shadow-inner"><code id="snippet-code">${item.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`;
+                    copyBtn.classList.remove('hidden');
+                    copyBtn.classList.add('flex');
+                    copyBtn.onclick = () => {
+                        navigator.clipboard.writeText(item.content);
+                        const originalText = copyBtn.innerHTML;
+                        copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i> Đã chép';
+                        lucide.createIcons();
+                        setTimeout(() => { copyBtn.innerHTML = originalText; lucide.createIcons(); }, 2000);
+                    };
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden'; // prevent bg scrolling
+                lucide.createIcons();
+            };
+
+            const closeViewer = () => {
+                const modal = document.getElementById('viewer-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            };
+
+            const exportData = () => {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href",     dataStr);
+                downloadAnchorNode.setAttribute("download", "thu_vien_lang_khach_backup.json");
+                document.body.appendChild(downloadAnchorNode); 
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+            };
+
+            const importData = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        if(Array.isArray(importedData)) {
+                            data = importedData;
+                            saveData();
+                            render();
+                            alert("Đã phục hồi Tàng Kinh Các thành công!");
+                        } else {
+                            alert("Định dạng bí kíp không hợp lệ.");
+                        }
+                    } catch (err) {
+                        alert("Lỗi đọc file bí kíp.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            const openAddModal = () => {
+                alert("Tính năng soạn thảo trực tiếp đang được nâng cấp. Hiện tại, Lãng khách có thể Import JSON file để thêm bài mới.");
+            };
+
+            const render = () => {
+                updateStats();
+                setFilter(currentFilter); // This triggers renderCards
+            };
+
+            return {
+                init,
+                setFilter,
+                setTagFilter,
+                handleSearch,
+                toggleFavorite,
+                deleteItem,
+                openViewer,
+                closeViewer,
+                toggleScratchpad,
+                saveScratchpad,
+                exportData,
+                importData,
+                openAddModal,
+                renderHome: () => setFilter('all')
+            };
+        };
+
+        const app = AppLogic();
+        window.onload = app.init;
+
+    </script>
+</body>
+</html>
